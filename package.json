@@ -1,0 +1,23 @@
+{
+  "name": "pulseguard",
+  "version": "1.0.0",
+  "description": "Website & API monitoring SaaS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.6.2",
+    "web-push": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Status</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#6366f1;--up:#22c55e;--down:#ef4444;--warn:#f59e0b;--bg:#f7f8fb;--card:#fff;--b:#e5e7eb;--t:#111827;--m:#6b7280}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#141823;--b:#252b3b;--t:#e6e8ef;--m:#8a93a8}}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--t)}
+.wrap{max-width:860px;margin:0 auto;padding:48px 20px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:8px}header .logo{width:36px;height:36px;border-radius:10px;background:var(--a)}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}.desc{color:var(--m);margin:0 0 28px}
+.banner{padding:20px 24px;border-radius:14px;color:#fff;font-weight:600;font-size:18px;margin-bottom:28px;display:flex;align-items:center;gap:12px}
+.card{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:6px 24px;margin-bottom:28px}
+.svc{padding:18px 0;border-bottom:1px solid var(--b)}.svc:last-child{border:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.name{font-weight:600}
+.st{font-size:13px;font-weight:600}.strip{display:flex;gap:2px;height:30px;margin:10px 0 4px}.strip i{flex:1;border-radius:2px}
+.small{font-size:12px;color:var(--m)}h2{font-size:17px;margin:0 0 12px}
+.inc{padding:14px 0;border-bottom:1px solid var(--b)}.inc:last-child{border:none}
+footer{text-align:center;color:var(--m);font-size:12px;margin-top:30px}
+</style></head><body><div class="wrap" id="root"><p class="small">Loading status…</p></div>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pct=v=>v==null?'—':(v>=99.995?'100':v.toFixed(2))+'%';
+const dur=ms=>{const m=Math.round(ms/60000);return m<60?m+'m':Math.floor(m/60)+'h '+m%60+'m'};
+async function load(){
+  const slug=location.pathname.split('/').pop();
+  const r=await fetch('/api/public/status/'+encodeURIComponent(slug));
+  if(!r.ok){document.getElementById('root').innerHTML='<h1>Status page not found</h1>';return}
+  const d=await r.json();document.title=d.title;document.documentElement.style.setProperty('--a',d.accent);
+  const down=d.monitors.filter(m=>m.status==='down').length;
+  const color=down?(down===d.monitors.length?'var(--down)':'var(--warn)'):'var(--up)';
+  const msg=down?(down===d.monitors.length?'Major outage':'Partial outage — '+down+' service'+(down>1?'s':'')+' affected'):'All systems operational';
+  const today=Math.floor(Date.now()/864e5);
+  const strip=days=>{const m=Object.fromEntries(days.map(x=>[Math.floor(x.d/864e5),x.up]));let o='';for(let i=89;i>=0;i--){const v=m[today-i];o+=`<i title="${new Date((today-i)*864e5).toDateString()}: ${v==null?'No data':pct(v)}" style="background:${v==null?'var(--b)':v>=99.9?'var(--up)':v>=98?'var(--warn)':'var(--down)'}"></i>`}return o};
+  const st={up:['Operational','var(--up)'],down:['Outage','var(--down)'],paused:['Maintenance','var(--m)'],pending:['Pending','var(--m)']};
+  document.getElementById('root').innerHTML=`<header><div class="logo"></div><h1>${esc(d.title)}</h1></header><p class="desc">${esc(d.description)}</p>
+  <div class="banner" style="background:${color}">${down?'⚠':'✓'} ${msg}</div>
+  <div class="card">${d.monitors.map(m=>`<div class="svc"><div class="row"><span class="name">${esc(m.name)}</span><span class="st" style="color:${st[m.status][1]}">${st[m.status][0]}</span></div><div class="strip">${strip(m.days)}</div><div class="row small"><span>90 days ago</span><span>${pct(m.uptime90)} uptime</span><span>Today</span></div></div>`).join('')||'<p class="small">No services configured.</p>'}</div>
+  <h2>Incident history</h2><div class="card">${d.incidents.length?d.incidents.map(i=>`<div class="inc"><div class="row"><b>${esc(i.monitor)} — ${i.resolved_at?'Resolved':'Investigating'}</b><span class="small">${new Date(i.started_at).toLocaleString()}</span></div><div class="small">${i.resolved_at?'Service disruption lasted '+dur(i.resolved_at-i.started_at)+'.':'We are aware of the issue and investigating.'}</div></div>`).join(''):'<p class="small" style="padding:12px 0">No incidents reported.</p>'}</div>
+  <footer>Updated ${new Date().toLocaleTimeString()} · Powered by PulseGuard</footer>`;
+}
+load();setInterval(load,60000);
+</script></body></html>
